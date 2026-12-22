@@ -12,7 +12,6 @@ import json
 import time
 import os
 import os.path
-import sys
 
 import optparse
 
@@ -243,7 +242,7 @@ for key, line in lines.items():
     sub_id = 0
     sub_ids = {}
     try:
-        if time.time() - os.path.getmtime('cache/%s' % key) > 100:
+        if time.time() - os.path.getmtime(dir + 'cache/%s' % key) > 100:
             raise Exception('Too old')
         live = open(dir + 'cache/%s' % key).read()
         live = json.loads(live)
@@ -252,8 +251,10 @@ for key, line in lines.items():
             try:
                 req = urllib.request.Request(api % key, headers=headers)
                 live = urllib.request.urlopen(req, timeout=10).read()
+            except TimeoutError as e:
+                break
             except urllib.error.URLError as e:
-                sys.exit(1)
+                break
             except urllib.error.HTTPError as e:
                 if e.code == 429:
                     #print live['message']
@@ -264,7 +265,7 @@ for key, line in lines.items():
                         time.sleep(10)
                     continue
                 else:
-                    sys.exit(1)
+                    break
             fp = open(dir + 'cache/%s' % key, 'wb')
             fp.write(live)
             fp.close()
